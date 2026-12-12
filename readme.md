@@ -52,7 +52,7 @@ python -m venv .venv
 
 #### Семинар 3. Эксперимент в MLflow
 
-Для семинара 3 используем 780 объявлений о продаже вторичных квартир в Орле из отдельной выгрузки `oryol.csv`. Версия записана в `oryol-csv-data.dvc`. С восстановленным файлом на компьютере можно воспроизвести обучение и просмотреть результат в MLflow.
+Для семинара 3 используем 780 объявлений о продаже вторичных квартир в Орле из отдельной выгрузки `oryol.csv`. Версия записана в `oryol-csv-data.dvc`. Для воспроизведения этого эксперимента в ветке семинара 5 укажите `data_dir: oryol-csv-data` в `params.yaml`.
 
 В первой консоли PowerShell из корня проекта запустите [MLflow UI](http://127.0.0.1:5000).
 
@@ -96,26 +96,27 @@ python service/app.py -m mlflow_champion
 * Этаж квартиры
 * Этажей в доме
 
-### RAG-чат по описаниям объявлений (Ollama + Haystack)
-Сервис умеет подбирать квартиры по текстовому описанию с помощью локальной LLM.
+### Семинар 5. RAG-чат по описаниям объявлений
 
-1. Извлеките описания объявлений из `data/*.xlsx` в SQLite-базу:
-```bash
-python extract_descriptions.py
-# по умолчанию: features/listings.db, таблица listing_descriptions
-```
-2. Установите Ollama, запустите сервер и загрузите модели:
-```bash
-ollama serve
-ollama pull nomic-embed-text  # модель эмбеддингов для векторизации описаний
-ollama pull qwen3.8:latest    # LLM для генерации ответов (или укажите свою)
-```
-3. Запустите сервис и откройте `http://127.0.0.1:5500` — на странице появится окно чата
-   «Подбор квартиры по описанию». API: `POST /api/chat` с телом `{"question": "..."}`.
+Запустите локальную Ollama на порту 11434 и загрузите две модели.
 
-Настройки моделей задаются в `.env` (`OLLAMA_URL`, `OLLAMA_EMBED_MODEL`, `OLLAMA_LLM_MODEL`,
-`LISTINGS_DB_PATH`, `RAG_TOP_K`). Описания векторизуются один раз при первом запросе,
-поиск и ответ выполняются локально в Ollama, логика RAG находится в `service/llm_chat.py`.
+```powershell
+ollama pull nomic-embed-text
+ollama pull qwen2.5:0.5b
+```
+
+Для проверки семинара в `params.yaml` по умолчанию выбран учебный набор из 180 записей. У 18 из них есть описания. После запуска Ollama выполните команды в PowerShell.
+
+```powershell
+$env:Path = "$(Resolve-Path .venv/Scripts);$env:Path"
+$env:HAYSTACK_TELEMETRY_ENABLED = "false"
+dvc repro preprocess descriptions
+python service/app.py -m baseline_const
+```
+
+Откройте [чат во Flask](http://127.0.0.1:5500) и введите токен из `.env` или `.env.example`. Этап `descriptions` запускает `extract_descriptions.py`. Импорт векторизует описания через `nomic-embed-text` и записывает объявления и векторы в `features/listings.db`. На запрос чат вычисляет вектор вопроса, выбирает топ-K по косинусному сходству в Haystack и передаёт найденные описания в Ollama. Значение `RAG_TOP_K` по умолчанию равно 3.
+
+Для московских XLSX восстановите `data.dvc` и укажите `data_dir: data`. Для CSV по Орлу восстановите `oryol-csv-data.dvc` и укажите `data_dir: oryol-csv-data`. После смены выгрузки или модели эмбеддингов выполните `dvc repro -f descriptions`.
 
 
 ## Содержание курса

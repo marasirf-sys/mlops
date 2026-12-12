@@ -5,6 +5,7 @@ import math
 import os
 import sqlite3
 from logging.config import dictConfig
+from pathlib import Path
 from time import perf_counter
 
 from flask import Flask, render_template, request
@@ -59,8 +60,10 @@ def verify_token(token):
 
 try:
     from . import predict as prediction_models
+    from .monitoring import compare_inputs
 except ImportError:
     import predict as prediction_models
+    from monitoring import compare_inputs
 
 # RAG-чат не должен ломать сервис, если haystack/ollama не установлены
 try:
@@ -80,6 +83,7 @@ for _key in ("OLLAMA_URL", "OLLAMA_EMBED_MODEL", "OLLAMA_LLM_MODEL", "LISTINGS_D
 
 MODEL_NAME = config.get("MODEL_NAME", "baseline_const")
 DB_PATH = "service/predictions.db"
+TRAINING_FEATURES_PATH = Path("features/train_features.csv")
 
 app.config["model_name"] = MODEL_NAME
 app.config["predictor"] = None
@@ -240,10 +244,11 @@ def process_numbers():
         valid_area = math.isfinite(total_meters) and total_meters > 0
         if not valid_area or rooms < 0 or not 1 <= floor <= floors_count:
             raise ValueError("Недопустимые параметры квартиры")
-    except (ValueError, KeyError, TypeError, OverflowError) as exc:
-        log_prediction(data, None, None, "error", str(exc), latency_ms=(perf_counter() - started) * 1000,
+    except (ValueError, KeyError, TypeError, OverflowError):
+        message = "Проверьте площадь, число комнат, этаж и этажность."
+        log_prediction(data, None, None, "error", message, latency_ms=(perf_counter() - started) * 1000,
                        http_status=400)
-        return {"status": "error", "data": "Проверьте площадь, комнаты, этаж и этажность"}, 400
+        return {"status": "error", "data": message}, 400
 
     features = {
         "total_meters": total_meters,
@@ -283,36 +288,43 @@ def process_numbers():
 @auth.login_required
 def chat():
     """RAG-чат: подбор квартир по описанию объявлений (Ollama + Haystack)."""
-    data = request.get_json(silent=True) or {}
-    question = str(data.get("question") or data.get("message") or "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {"status": "error", "data": "Ожидается JSON с вопросом"}, 400
 
-    if not question:
+    question = data.get("question") or data.get("message")
+    if not isinstance(question, str) or not question.strip():
         return {"status": "error", "data": "Пустой вопрос"}, 400
+    question = question.strip()
     if llm_chat is None:
-        return {"status": "error", "data": f"RAG-модуль недоступен: {LLM_IMPORT_ERROR}"}, 503
+        app.logger.warning("Модуль чата недоступен: %s", LLM_IMPORT_ERROR)
+        return {"status": "error", "data": "Чат недоступен. Проверьте установку зависимостей."}, 503
 
     try:
         result = llm_chat.ask(question)
     except llm_chat.ChatError as exc:
-        app.logger.warning(f"Chat error: {exc}")
+        app.logger.warning("Ошибка чата: %s", exc, exc_info=True)
         return {"status": "error", "data": str(exc)}, 503
-    except Exception as exc:
-        app.logger.exception("Chat failed")
-        return {"status": "error", "data": f"Ошибка чата: {exc}"}, 500
+    except Exception:
+        app.logger.exception("Ошибка обработки запроса к чату")
+        return {"status": "error", "data": "Не удалось обработать запрос. Повторите попытку."}, 500
 
-    app.logger.info(f"Chat question: {question} | docs: {len(result['documents'])}")
+    app.logger.info("Чат вернул объявлений: %d", len(result["documents"]))
     return {"status": "success", "data": result}
 
 
 @app.route("/dashboard")
 def dashboard():
     records, stats = get_dashboard_data(limit=100)
+    comparison, comparison_message = compare_inputs(records, TRAINING_FEATURES_PATH)
     return render_template(
         "dash.html",
         records=records,
         stats=stats,
         db_path=DB_PATH,
         active_model=app.config.get("model_name", MODEL_NAME),
+        comparison=comparison,
+        comparison_message=comparison_message,
     )
 
 

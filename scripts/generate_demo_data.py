@@ -56,7 +56,9 @@ def generate(path: Path) -> None:
                     b"2026-01-01T00:00:00Z",
                     content,
                 )
-            target.writestr(ZipInfo(name), content, compress_type=ZIP_DEFLATED)
+            entry = ZipInfo(name)
+            entry.create_system = 0
+            target.writestr(entry, content, compress_type=ZIP_DEFLATED)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ name: ML Service CI
 
 on:
   push:
-    branches: [ main, master, sem4-monitoring-ci ]
+    branches: [ main, master, sem4-monitoring-ci, sem5-rag ]
   pull_request:
     branches: [ main, master ]
 
@@ -50,4 +50,5 @@ jobs:
         env:
           APP_TOKEN: "test-ci-token"
           MODEL_NAME: "baseline_const"
+          HAYSTACK_TELEMETRY_ENABLED: "false"
         run: pytest -v

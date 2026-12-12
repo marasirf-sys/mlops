@@ -1,34 +1,79 @@
 schema: '2.0'
 stages:
   preprocess:
-    cmd: python preprocess.py --data-dir "oryol-csv-data"
+    cmd: python preprocess.py --data-dir "demo-data"
     deps:
+    - path: demo-data
+      hash: md5
+      md5: a9be03fbbb0765dc1d2a2590b2ae5672.dir
+      size: 14219
+      nfiles: 1
     - path: domclick_data.py
       hash: md5
-      md5: f3037a5b667f9488f0ddb8db19576a13
-      size: 1973
-    - path: oryol-csv-data
-      hash: md5
-      md5: 8cc51524ba202aef08d1b220b2a18d93.dir
-      size: 2199820
-      nfiles: 1
+      md5: d06774c5aa7a81c56659ff3cfc25a625
+      size: 2027
     - path: oryol_data.py
       hash: md5
-      md5: 1d78609a3455ae32195d1a813061939b
-      size: 3023
+      md5: 8e59e5183b74e35416f360c7e8c864f6
+      size: 3090
     - path: preprocess.py
       hash: md5
-      md5: 89acc2379686a2b64ba68c0b54c8f5ab
-      size: 7841
+      md5: 2bb9398834ede6bbd12952b6d58f8e13
+      size: 8046
     params:
       params.yaml:
-        data_dir: oryol-csv-data
+        data_dir: demo-data
     outs:
     - path: features/raw_features.csv
       hash: md5
-      md5: dcdddafba21e717dba27ee561f5e32fb
-      size: 123035
+      md5: 642c13a1a15b63ee81e07b4e24b18f7e
+      size: 6896
     - path: features/train_features.csv
       hash: md5
-      md5: 0da51da372265dacc82c980d742a074d
-      size: 135210
+      md5: e2dce92a30f330c8d8cb66db6a8cfc7e
+      size: 9740
+  demo:
+    cmd: python scripts/generate_demo_data.py
+    deps:
+    - path: scripts/generate_demo_data.py
+      hash: md5
+      md5: 7b783c2d8800ba23e331ed5d700350ca
+      size: 3065
+    outs:
+    - path: demo-data
+      hash: md5
+      md5: a9be03fbbb0765dc1d2a2590b2ae5672.dir
+      size: 14219
+      nfiles: 1
+  descriptions:
+    cmd: python extract_descriptions.py --data-dir "demo-data" --snapshot
+    deps:
+    - path: demo-data
+      hash: md5
+      md5: a9be03fbbb0765dc1d2a2590b2ae5672.dir
+      size: 14219
+      nfiles: 1
+    - path: domclick_data.py
+      hash: md5
+      md5: d06774c5aa7a81c56659ff3cfc25a625
+      size: 2027
+    - path: extract_descriptions.py
+      hash: md5
+      md5: f7d836a7fa9a072c40614dee89015b5b
+      size: 11746
+    - path: oryol_data.py
+      hash: md5
+      md5: 8e59e5183b74e35416f360c7e8c864f6
+      size: 3090
+    - path: service/llm_chat.py
+      hash: md5
+      md5: 24b9b3732b36db10ab1066b3d8d8a54b
+      size: 12750
+    params:
+      params.yaml:
+        data_dir: demo-data
+    outs:
+    - path: features/listings.db
+      hash: md5
+      md5: 470054cf000276dca19d618e8cca0895
+      size: 249856
