@@ -1,0 +1,17 @@
+stages:
+  demo:
+    cmd: python scripts/generate_demo_data.py
+    deps:
+      - scripts/generate_demo_data.py
+    outs:
+      - demo-data
+  preprocess:
+    cmd: python preprocess.py --data-dir "${data_dir}"
+    deps:
+      - preprocess.py
+      - ${data_dir}
+    params:
+      - data_dir
+    outs:
+      - features/raw_features.csv
+      - features/train_features.csv

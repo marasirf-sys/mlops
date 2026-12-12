@@ -1,4 +1,5 @@
 [core]
-    remote = myremote
-['remote "myremote"']
-    url = C:\Users\ailabintsev\tmp\dvcstore
+    remote = local
+    analytics = false
+['remote "local"']
+    url = ../../mlops-dvc-remote

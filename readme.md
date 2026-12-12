@@ -22,6 +22,22 @@
 
 
 ### Как запустить
+
+#### Локальные данные и DVC
+
+DVC уже инициализирован. Хранилище `local` находится в папке `mlops-dvc-remote` рядом с репозиторием. В Git хранится указатель `data.dvc`, а файлы XLSX хранятся в DVC.
+
+Две версии подготовлены из присланного архива Домклик: первая содержит два файла XLSX, вторая — все пять. Для каждой версии выполнены `dvc push -r local data.dvc` и `dvc pull -r local data.dvc` из отдельной копии без кэша. Контрольные суммы восстановленных файлов совпали с архивом.
+
+```powershell
+git log --oneline -- data.dvc
+dvc pull -r local data.dvc
+dvc repro preprocess
+dvc status preprocess
+```
+
+Для проверки предыдущей версии откройте соответствующий коммит из истории `data.dvc` и повторите `dvc pull -r local data.dvc`. По умолчанию `preprocess.py` использует каталог `data/`. Учебный набор можно подготовить командой `dvc repro demo` и выбрать в `params.yaml` через `data_dir: demo-data`.
+
 1. Клонируйте репозиторий:
 ```bash
 git clone https://github.com/labintsev/mlops.git

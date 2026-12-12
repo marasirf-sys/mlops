@@ -1,6 +1,10 @@
 *.pyc
 *.log
+.venv/
+.local/
+.env
 data/
+/demo-data/
 features/
 mlruns/
 *.db
