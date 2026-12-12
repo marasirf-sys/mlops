@@ -36,28 +36,45 @@ dvc repro preprocess
 dvc status preprocess
 ```
 
-Для проверки предыдущей версии откройте соответствующий коммит из истории `data.dvc` и повторите `dvc pull -r local data.dvc`. По умолчанию `preprocess.py` использует каталог `data/`. Учебный набор можно подготовить командой `dvc repro demo` и выбрать в `params.yaml` через `data_dir: demo-data`.
+Для проверки предыдущей версии откройте соответствующий коммит из истории `data.dvc` и повторите `dvc pull -r local data.dvc`. Для подготовки московских данных из семинара 2 укажите `data_dir: data` в `params.yaml`. Учебный набор можно подготовить командой `dvc repro demo` и выбрать через `data_dir: demo-data`.
 
-1. Клонируйте репозиторий:
+1. Клонируйте ветку семинара 3 рядом с папкой `mlops-dvc-remote`.
 ```bash
-git clone https://github.com/labintsev/mlops.git
+git clone --branch sem3-mlflow https://github.com/marasirf-sys/mlops.git
 ```
 
-2. Создайте venv и установите зависимости:
-```bash
-python -m venv venv
-venv/Scripts/activate
-pip install -r requirements.txt
+2. Создайте окружение Python в PowerShell и установите зависимости.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-4. Запустите сервис (модель по умолчанию берётся из `MODEL_NAME` в `.env`)
-```sh
-python service/app.py
-# или с явным указанием модели из service/predict.py
-python service/app.py -m baseline_const
+#### Семинар 3. Эксперимент в MLflow
+
+Для семинара 3 используем 780 объявлений о продаже вторичных квартир в Орле из отдельной выгрузки `oryol.csv`. Версия записана в `oryol-csv-data.dvc`. С восстановленным файлом на компьютере можно воспроизвести обучение и просмотреть результат в MLflow.
+
+В первой консоли PowerShell из корня проекта запустите [MLflow UI](http://127.0.0.1:5000).
+
+```powershell
+New-Item -ItemType Directory -Force .local | Out-Null
+$env:MLFLOW_DISABLE_TELEMETRY = "true"
+.\.venv\Scripts\mlflow.exe ui --host 127.0.0.1 --port 5000 --workers 1 --backend-store-uri sqlite:///.local/mlflow.db --artifacts-destination .local/mlartifacts
 ```
-Веб приложение доступно по ссылке `http://127.0.0.1:5000`
-API endpoint доступен  по ссылке `http://127.0.0.1:5000/api/numbers`
+
+Во второй консоли подготовьте признаки, обучите модель и запустите [Flask](http://127.0.0.1:5500).
+
+```powershell
+$env:Path = "$(Resolve-Path .venv/Scripts);$env:Path"
+dvc pull -r local oryol-csv-data.dvc
+dvc repro preprocess
+$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"
+$env:MLFLOW_DISABLE_TELEMETRY = "true"
+python train.py --dataset-name oryol-csv-secondary-2026-12-12
+python service/app.py -m mlflow_champion
+```
+
+В эксперименте `domclick_price_regression` откройте запуск `oryol-csv-secondary-2026-12-12-log_area_ridge_1`. На отложенных объявлениях средняя абсолютная ошибка составила 788 тыс. ₽ у Ridge, 1,65 млн ₽ у прогноза по медиане и 4,58 млн ₽ у постоянного прогноза в 10 млн ₽. Адреса домов распределены между обучающей и отложенной выборками без пересечения. В MLflow видны параметры, метрики, файл с отложенными предсказаниями и модель `LinReg` с псевдонимом `champion`. Во Flask можно проверить прогноз по четырём полям формы.
 
 Чтобы добавить новую модель, объявите функцию `def my_model(X): ...` в `service/predict.py`
 и зарегистрируйте её в словаре `MODELS` — после этого её можно выбрать через `-m` / `MODEL_NAME`.
