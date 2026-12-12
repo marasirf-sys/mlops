@@ -1,3 +1,4 @@
+import argparse
 import os
 import re
 import sys
@@ -146,7 +147,7 @@ def main(folder: str, out_dir: str = "features",
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    files = glob.glob(os.path.join(folder, "*.xls*"))
+    files = sorted(glob.glob(os.path.join(folder, "*.xls*")))
     if not files:
         print(f"В папке '{folder}' не найдено Excel-файлов.")
         return
@@ -188,4 +189,8 @@ def main(folder: str, out_dir: str = "features",
 
 
 if __name__ == "__main__":
-    main(folder="./data", out_dir="./features")
+    parser = argparse.ArgumentParser(description="Подготовка признаков из Excel-объявлений")
+    parser.add_argument("--data-dir", default="data")
+    parser.add_argument("--out-dir", default="features")
+    args = parser.parse_args()
+    main(folder=args.data_dir, out_dir=args.out_dir)
