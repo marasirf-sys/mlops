@@ -2,7 +2,7 @@ name: ML Service CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, sem4-monitoring-ci ]
   pull_request:
     branches: [ main, master ]
 
