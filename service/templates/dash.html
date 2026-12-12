@@ -6,7 +6,7 @@
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f6f8fa; color: #24292f; }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .cards { display: flex; gap: 16px; margin-bottom: 20px; }
+    .cards { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
     .card { background: #fff; padding: 14px 20px; border-radius: 8px; border: 1px solid #d0d7de; min-width: 160px; }
     .card .label { font-size: 12px; color: #57606a; }
     .card .val { font-size: 22px; font-weight: 600; margin-top: 4px; }
@@ -45,6 +45,14 @@
       <div class="label">Средняя предсказанная цена</div>
       <div class="val">{{ "{:,.0f}".format(stats.avg_price).replace(",", " ") }} ₽</div>
     </div>
+    <div class="card">
+      <div class="label">Время обработки p95</div>
+      <div class="val">{{ "%.1f мс"|format(stats.p95_ms) if stats.p95_ms is not none else "—" }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Доля ответов HTTP 5xx</div>
+      <div class="val">{{ "{:.1%}".format(stats.error_rate) if stats.error_rate is not none else "—" }}</div>
+    </div>
   </div>
 
   <table>
@@ -66,6 +74,7 @@
         <td style="white-space:nowrap;">{{ r.timestamp }}</td>
         <td><code>{{ r.model }}</code></td>
         <td>
+          {% if r.http_status is not none %}<code>{{ r.http_status }}</code>{% endif %}
           {% if r.status == "success" %}
             <span class="badge-ok">OK</span>
           {% else %}

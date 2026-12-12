@@ -41,9 +41,9 @@ def client(tmp_path, monkeypatch):
         df = pd.DataFrame(X, columns=prediction_models.FEATURES)
         return reg.predict(df)
 
-    flask_app.app.config["predictor"] = test_predictor
-    flask_app.app.config["model_name"] = "ci_ridge_model"
-    flask_app.app.config["TESTING"] = True
+    monkeypatch.setitem(flask_app.app.config, "predictor", test_predictor)
+    monkeypatch.setitem(flask_app.app.config, "model_name", "ci_ridge_model")
+    monkeypatch.setitem(flask_app.app.config, "TESTING", True)
 
     with flask_app.app.test_client() as test_client:
         yield test_client
@@ -85,12 +85,26 @@ def test_api_predict_and_sqlite_logging(client):
     records, stats = flask_app.get_dashboard_data(limit=10)
     assert stats["total"] == 1
     assert stats["ok_count"] == 1
+    assert stats["p95_ms"] >= 0
+    assert stats["error_rate"] == 0
     first_record = next(iter(records))
     assert first_record["raw_input"]["area"] == 56.0
 
     dash_resp = client.get("/dashboard")
     assert dash_resp.status_code == 200
     assert "ci_ridge_model" in dash_resp.get_data(as_text=True)
+
+
+def test_large_apartment_uses_training_feature_and_invalid_floor_is_logged(client):
+    headers = {"Authorization": "Bearer test-ci-token"}
+    payload = {"area": 80, "total_floors": 9, "rooms": 4, "floor": 5}
+    assert client.post("/api/numbers", json=payload, headers=headers).status_code == 200
+    assert client.post("/api/numbers", json={**payload, "floor": 10}, headers=headers).status_code == 400
+
+    records, stats = flask_app.get_dashboard_data()
+    assert records[1]["features"]["rooms_3"]
+    assert records[0]["http_status"] == 400
+    assert stats["error_rate"] == 0
 
 
 def test_chat_requires_auth_and_question(client):
