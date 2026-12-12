@@ -2,4 +2,4 @@
     remote = local
     analytics = false
 ['remote "local"']
-    url = ../.local/dvc-remote
+    url = ../../mlops-dvc-remote
