@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>Логи предсказаний модели (SQLite)</title>
+  <title>Мониторинг предсказаний</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f6f8fa; color: #24292f; }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
@@ -23,7 +23,7 @@
 <body>
   <div class="header">
     <div>
-      <h2 style="margin:0;">Дашборд логов модели</h2>
+      <h2 style="margin:0;">Мониторинг предсказаний</h2>
       <div style="color:#57606a; font-size:13px;">БД: <code>{{ db_path }}</code> | Активная модель: <b>{{ active_model }}</b></div>
     </div>
     <div>
@@ -55,6 +55,36 @@
     </div>
   </div>
 
+  <h3>Признаки в запросах и в наборе для обучения</h3>
+  {% if comparison %}
+  <table>
+    <thead>
+      <tr>
+        <th>Показатель</th>
+        <th>Подготовленный набор ({{ comparison.reference.count }})</th>
+        <th>Последние успешные запросы ({{ comparison.current.count }})</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Средняя площадь</td>
+        <td>{{ "%.1f м²"|format(comparison.reference.mean_area) }}</td>
+        <td>{{ "%.1f м²"|format(comparison.current.mean_area) }}</td>
+      </tr>
+      {% for label in ["Студии", "1 комната", "2 комнаты", "3 комнаты и больше"] %}
+      <tr>
+        <td>{{ label }}</td>
+        <td>{{ "{:.1%}".format(comparison.reference.room_shares[loop.index0]) }}</td>
+        <td>{{ "{:.1%}".format(comparison.current.room_shares[loop.index0]) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ comparison_message }}</p>
+  {% endif %}
+
+  <h3>Последние запросы</h3>
   <table>
     <thead>
       <tr>
@@ -62,9 +92,9 @@
         <th>Время</th>
         <th>Модель</th>
         <th>Статус</th>
-        <th>Вход (сырой запрос)</th>
-        <th>Фичи на входе модели</th>
-        <th>Выход модели</th>
+        <th>Параметры квартиры</th>
+        <th>Признаки модели</th>
+        <th>Прогноз</th>
       </tr>
     </thead>
     <tbody>
@@ -76,16 +106,23 @@
         <td>
           {% if r.http_status is not none %}<code>{{ r.http_status }}</code>{% endif %}
           {% if r.status == "success" %}
-            <span class="badge-ok">OK</span>
+            <span class="badge-ok">Готово</span>
           {% else %}
-            <span class="badge-err">ERROR</span>
+            <span class="badge-err">Ошибка</span>
           {% endif %}
         </td>
-        <td><code>{{ r.raw_input }}</code></td>
+        <td>
+          {% for key, label in {"area": "Площадь", "rooms": "Комнат", "floor": "Этаж", "total_floors": "Этажей"}.items() %}
+            {% if key in r.raw_input %}<div>{{ label }}: {{ r.raw_input[key] }}</div>{% endif %}
+          {% endfor %}
+        </td>
         <td>
           {% if r.features %}
-            {% for k, v in r.features.items() %}
-              <div><b>{{ k }}:</b> {{ v }}</div>
+            {% for k, label in {"total_meters": "Площадь", "floors_count": "Этажей", "rooms_1": "1 комната",
+                                "rooms_2": "2 комнаты", "rooms_3": "3 комнаты и больше",
+                                "first_floor": "Первый этаж", "last_floor": "Последний этаж"}.items() %}
+              <div><b>{{ label }}:</b> {{ ("да" if r.features[k] else "нет") if k not in ["total_meters", "floors_count"]
+                else r.features[k] }}</div>
             {% endfor %}
           {% else %}
             —
@@ -102,7 +139,7 @@
       {% else %}
       <tr>
         <td colspan="7" style="text-align:center; padding:24px; color:#57606a;">
-          Логов пока нет. Отправьте хотя бы один запрос на <code>/api/numbers</code>.
+          Появятся после первого расчёта цены.
         </td>
       </tr>
       {% endfor %}

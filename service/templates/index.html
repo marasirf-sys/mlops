@@ -119,7 +119,7 @@
             <button type="button" onclick="submitForm()">Отправить</button>
         </form>
         <div id="response"></div>
-        <div><a href="dashboard"> Dashboard </a></div>
+        <div><a href="/dashboard">Мониторинг предсказаний</a></div>
     </div>
 
     <div class="chat-container">
@@ -194,7 +194,7 @@
         function renderListings(documents) {
             const container = document.getElementById('chatDocuments');
             container.innerHTML = '';
-            (documents || []).forEach(doc => {
+            (documents || []).forEach((doc, index) => {
                 const card = document.createElement('div');
                 card.className = 'listing-card';
 
@@ -207,12 +207,13 @@
 
                 const price = doc.price ? `${priceFormatter.format(doc.price)} ₽` : 'цена не указана';
                 const description = (doc.description || '').slice(0, 240);
-                const link = doc.url
-                    ? `<a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener">Открыть объявление</a>`
+                const url = doc.url && URL.canParse(doc.url) ? new URL(doc.url) : null;
+                const link = url?.protocol === 'https:' && url.hostname !== 'example.invalid'
+                    ? `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener">Открыть объявление</a>`
                     : '';
 
                 card.innerHTML = `
-                    <h4>${escapeHtml(doc.address || 'Адрес не указан')}</h4>
+                    <h4>${index + 1}. ${escapeHtml(doc.address || 'Адрес не указан')}</h4>
                     <div class="listing-meta">${escapeHtml(meta)}<br>${escapeHtml(price)}</div>
                     <div class="listing-desc">${escapeHtml(description)}${description.length === 240 ? '…' : ''}</div>
                     <div>${link}</div>
@@ -238,7 +239,7 @@
             }
 
             button.disabled = true;
-            status.innerText = 'Ищу подходящие квартиры, это может занять до минуты...';
+            status.innerText = 'Ищу подходящие квартиры. При первом запросе строится индекс…';
             answerBox.classList.remove('visible');
             answerBox.innerText = '';
             document.getElementById('chatDocuments').innerHTML = '';
@@ -255,7 +256,7 @@
                 const payload = await response.json();
 
                 if (!response.ok || payload.status !== 'success') {
-                    status.innerText = 'Ошибка: ' + (payload.data || response.statusText);
+                    status.innerText = payload.data || 'Не удалось получить ответ.';
                     return;
                 }
 

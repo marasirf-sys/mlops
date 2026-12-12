@@ -17,3 +17,15 @@ stages:
     outs:
       - features/raw_features.csv
       - features/train_features.csv
+  descriptions:
+    cmd: python extract_descriptions.py --data-dir "${data_dir}" --snapshot
+    deps:
+      - extract_descriptions.py
+      - domclick_data.py
+      - oryol_data.py
+      - service/llm_chat.py
+      - ${data_dir}
+    params:
+      - data_dir
+    outs:
+      - features/listings.db

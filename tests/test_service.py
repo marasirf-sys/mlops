@@ -107,6 +107,20 @@ def test_large_apartment_uses_training_feature_and_invalid_floor_is_logged(clien
     assert stats["error_rate"] == 0
 
 
+def test_dashboard_compares_recent_inputs_with_reference(client, tmp_path, monkeypatch):
+    dataset = tmp_path / "features.csv"
+    dataset.write_text("total_meters,rooms_1,rooms_2,rooms_3\n40,1,0,0\n80,0,0,1\n", encoding="utf-8")
+    monkeypatch.setattr(flask_app, "TRAINING_FEATURES_PATH", dataset)
+    payload = {"area": 55, "total_floors": 9, "rooms": 2, "floor": 5}
+    headers = {"Authorization": "Bearer test-ci-token"}
+    assert client.post("/api/numbers", json=payload, headers=headers).status_code == 200
+
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert "60.0 м²" in page
+    assert "55.0 м²" in page
+    assert "100.0%" in page
+
+
 def test_chat_requires_auth_and_question(client):
     """POST /api/chat требует токен и непустой вопрос."""
     resp_unauth = client.post("/api/chat", json={"question": "двухкомнатная"})
