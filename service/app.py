@@ -204,7 +204,7 @@ def process_numbers():
         floors_count = int(data["total_floors"])
         rooms_1 = int(data["rooms"]) == 1
         rooms_2 = int(data["rooms"]) == 2
-        rooms_3 = int(data["rooms"]) == 3
+        rooms_3 = int(data["rooms"]) >= 3
         first_floor = int(data["floor"]) == 1
         last_floor = int(data["floor"]) == floors_count
     except (ValueError, KeyError, TypeError) as exc:
@@ -286,4 +286,4 @@ if __name__ == "__main__":
     app.config["model_name"] = args.model
     app.config["predictor"] = prediction_models.get_predictor(args.model)
     app.logger.info(f"Use model: {args.model}")
-    app.run(debug=True, port=5500)
+    app.run(host="127.0.0.1", port=5500)

@@ -5,6 +5,7 @@
 .env
 data/
 /demo-data/
+/oryol-csv-data/
 features/
 mlruns/
 *.db

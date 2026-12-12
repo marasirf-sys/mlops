@@ -18,9 +18,9 @@ import dotenv
 import joblib
 import pandas as pd
 
-dotenv.load_dotenv('.env.example')
 logger = logging.getLogger(__name__)
 
+BASELINE_PRICE = 10_000_000
 FEATURES = (
     "total_meters",
     "floors_count",
@@ -34,7 +34,7 @@ FEATURES = (
 
 def baseline_const():
     def const_predictor(X):
-        return [10_000_000 for _ in X]
+        return [BASELINE_PRICE for _ in X]
     return const_predictor
 
 
@@ -45,6 +45,9 @@ def lin_reg(X):
 # ---------------------------------------------------------------------------
 # Загрузка champion-модели
 # ---------------------------------------------------------------------------
+
+dotenv.load_dotenv(".env")
+dotenv.load_dotenv(".env.example")
 
 CHAMPION_TAG = os.getenv("CHAMPION_TAG", "champion")
 MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI")

@@ -1,0 +1,6 @@
+outs:
+- md5: 8cc51524ba202aef08d1b220b2a18d93.dir
+  size: 2199820
+  nfiles: 1
+  hash: md5
+  path: oryol-csv-data

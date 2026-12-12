@@ -1,5 +1,6 @@
 [core]
     remote = local
     analytics = false
+    site_cache_dir = .local/dvc-site-cache
 ['remote "local"']
     url = ../../mlops-dvc-remote

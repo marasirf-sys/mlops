@@ -9,6 +9,8 @@ stages:
     cmd: python preprocess.py --data-dir "${data_dir}"
     deps:
       - preprocess.py
+      - domclick_data.py
+      - oryol_data.py
       - ${data_dir}
     params:
       - data_dir

@@ -2,8 +2,10 @@ import argparse
 import os
 import re
 import sys
-import glob
 import pandas as pd
+
+from domclick_data import input_files, read_snapshot
+from oryol_data import read_oryol_csv
 
 
 # Возможные варианты написания заголовка колонки со ссылкой
@@ -134,6 +136,8 @@ def build_train_features(raw: pd.DataFrame) -> pd.DataFrame:
         "price": price.astype("float64"),
         "source_file": raw["source_file"].values,
     })
+    if "address" in raw:
+        features["address"] = raw["address"]
 
     features = features.dropna(subset=["total_meters", "floors_count", "price"])
     features = features[(features["price"] > 0) & (features["total_meters"] > 0)]
@@ -147,16 +151,21 @@ def main(folder: str, out_dir: str = "features",
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    files = sorted(glob.glob(os.path.join(folder, "*.xls*")))
+    files = input_files(folder)
     if not files:
-        print(f"В папке '{folder}' не найдено Excel-файлов.")
-        return
+        raise SystemExit(f"В папке '{folder}' нет выгрузок объявлений.")
 
     os.makedirs(out_dir, exist_ok=True)
 
     all_frames = []
     for f in files:
         print(f"Обработка: {f}")
+        if f.suffix == ".json":
+            all_frames.append(pd.DataFrame(read_snapshot(f)))
+            continue
+        if f.suffix == ".csv":
+            all_frames.append(pd.DataFrame(read_oryol_csv(f)))
+            continue
         try:
             df = process_excel_file(f)
             print(f"  → извлечено записей: {len(df)}")
@@ -170,7 +179,7 @@ def main(folder: str, out_dir: str = "features",
         return
 
     result = pd.concat(all_frames, ignore_index=True)
-    result = result[RAW_COLUMNS]
+    result = result[RAW_COLUMNS + (["address"] if "address" in result else [])]
 
     if result["id"].notna().any():
         before = len(result)
@@ -179,17 +188,17 @@ def main(folder: str, out_dir: str = "features",
             print(f"Удалено дублей по id: {before - len(result)}")
 
     raw_path = os.path.join(out_dir, out_name)
-    result.to_csv(raw_path, index=False, encoding="utf-8-sig")
+    result.to_csv(raw_path, index=False, encoding="utf-8-sig", lineterminator="\n")
     print(f"\nИтого сохранено {len(result)} строк в '{raw_path}'")
 
     train_features = build_train_features(result)
     train_path = os.path.join(out_dir, train_name)
-    train_features.to_csv(train_path, index=False, encoding="utf-8-sig")
+    train_features.to_csv(train_path, index=False, encoding="utf-8-sig", lineterminator="\n")
     print(f"Признаки для train.py ({len(train_features)} строк) сохранены в '{train_path}'")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Подготовка признаков из Excel-объявлений")
+    parser = argparse.ArgumentParser(description="Подготовка признаков из выгрузок объявлений")
     parser.add_argument("--data-dir", default="data")
     parser.add_argument("--out-dir", default="features")
     args = parser.parse_args()
